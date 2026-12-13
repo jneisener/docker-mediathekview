@@ -1,0 +1,46 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "docker:pinDigests"
+  ],
+  "minimumReleaseAge": "10 days",
+  "prCreation": "immediate",
+  "internalChecksFilter": "strict",
+  "automerge": true,
+  "reviewers": ["jneisener"],
+  "packageRules": [
+    {
+      "description": "Stay on the base image's distro line (e.g. debian-13) and update only the baseimage version.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "jlesage/*"
+      ],
+      "versionCompatibility": "^(?<compatibility>.*)-(?<version>.*)$",
+      "versioning": "semver",
+      "prCreation": "immediate",
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "MediathekView releases: the tag timestamp is the commit date, so wait a little for the download server too.",
+      "matchDatasources": [
+        "gitlab-tags"
+      ],
+      "matchPackageNames": [
+        "mediathekview/MediathekView"
+      ],
+      "minimumReleaseAge": "2 days"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update MEDIATHEK_VERSION in the Dockerfile",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\nENV MEDIATHEK_VERSION=(?<currentValue>\\S+)"],
+      "versioningTemplate": "semver"
+    }
+  ]
+}

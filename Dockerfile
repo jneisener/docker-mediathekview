@@ -1,7 +1,8 @@
 # Pull base image.
-FROM jlesage/baseimage-gui:debian-12-v4
+FROM jlesage/baseimage-gui:debian-13-v4.15.3@sha256:1ee0d34e84660e8432251aef6252d3c04fed39e1209dfefe68ca8403d5f27dcd
 
-ENV USER_ID=0 GROUP_ID=0 TERM=xterm
+ENV TERM=xterm
+# renovate: datasource=gitlab-tags depName=mediathekview/MediathekView
 ENV MEDIATHEK_VERSION=15.0.0
 
 # Locale needed for storing files with umlaut.
@@ -43,16 +44,33 @@ LABEL \
       org.label-schema.name="mediathekview" \
       org.label-schema.description="Docker container for Mediathekview" \
       org.label-schema.version=$MEDIATHEK_VERSION \
-      org.label-schema.vcs-url="https://github.com/conrad784/docker-mediathekview-webinterface" \
+      org.label-schema.vcs-url="https://github.com/jneisener/docker-mediathekview" \
       org.label-schema.schema-version="1.0"
 
 # Define software download URLs.
-ARG MEDIATHEKVIEW_URL=https://download.mediathekview.de/stabil/MediathekView-$MEDIATHEK_VERSION-linux.tar.gz
+ARG MEDIATHEKVIEW_BASE_URL=https://download.mediathekview.de/stabil
 
-# Download MediathekView.
-RUN mkdir -p /opt/MediathekView
-RUN wget -q "${MEDIATHEKVIEW_URL}" -O /tmp/MediathekView.tar.gz && \
+# Download MediathekView for the target architecture and verify it against
+# the SHA-512 checksum published next to it.
+ARG TARGETARCH
+RUN \
+    case "$TARGETARCH" in \
+        amd64) SUFFIX=linux ;; \
+        arm64) SUFFIX=linux-aarch64 ;; \
+        *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac && \
+    URL="${MEDIATHEKVIEW_BASE_URL}/MediathekView-${MEDIATHEK_VERSION}-${SUFFIX}.tar.gz" && \
+    wget -q "$URL" -O /tmp/MediathekView.tar.gz && \
+    wget -q "$URL.SHA-512" -O /tmp/MediathekView.tar.gz.SHA-512 && \
+    echo "$(awk '{print $1}' /tmp/MediathekView.tar.gz.SHA-512)  /tmp/MediathekView.tar.gz" | sha512sum -c - && \
     tar xf /tmp/MediathekView.tar.gz -C /opt && \
-    rm -f /tmp/MediathekView.tar.gz
+    rm -f /tmp/MediathekView.tar.gz /tmp/MediathekView.tar.gz.SHA-512
 
 COPY src/startapp.sh /startapp.sh
+
+# Docker image version is provided via build arg. Kept last because it changes
+# on every build.
+ARG DOCKER_IMAGE_VERSION=
+RUN \
+    set-cont-env APP_VERSION "$MEDIATHEK_VERSION" && \
+    set-cont-env DOCKER_IMAGE_VERSION "$DOCKER_IMAGE_VERSION"
