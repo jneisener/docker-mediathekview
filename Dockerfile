@@ -1,5 +1,5 @@
 # Pull base image.
-FROM jlesage/baseimage-gui:debian-13-v4.15.3@sha256:1ee0d34e84660e8432251aef6252d3c04fed39e1209dfefe68ca8403d5f27dcd
+FROM jlesage/baseimage-gui:debian-13-v4.15.4@sha256:565e4532f0f76c1d903130250fe610acad39de5145b04fceaefca2d37f8f0be3
 
 ENV TERM=xterm
 # renovate: datasource=gitlab-tags depName=mediathekview/MediathekView
